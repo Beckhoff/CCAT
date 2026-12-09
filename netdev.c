@@ -342,6 +342,13 @@ static void ccat_eth_fifo_hw_reset(struct ccat_eth_fifo *const fifo)
 	if (fifo->reg) {
 		iowrite32(0, fifo->reg + 0x8);
 		wmb();
+		/*
+		 * The CCAT holds the FIFO in reset for 8 cycles of its system
+		 * clock after this write and drops descriptors written in that
+		 * time. Read the register back: the non-posted read takes longer
+		 * than the reset, so it is done before new descriptors arrive.
+		 */
+		ioread32(fifo->reg + 0x8);
 	}
 }
 
