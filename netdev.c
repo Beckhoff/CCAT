@@ -342,6 +342,14 @@ static void ccat_eth_fifo_hw_reset(struct ccat_eth_fifo *const fifo)
 	if (fifo->reg) {
 		iowrite32(0, fifo->reg + 0x8);
 		wmb();
+		/*
+		 * The FIFO reset is a posted PCIe write. Read back to make sure
+		 * it reached the CCAT before new descriptors are queued. Without
+		 * this, the CCAT may drop the first RX descriptor (slot 0) and
+		 * fill the ring starting at slot 1, while the driver waits on
+		 * slot 0 forever: frames are DMAed, but never reach the stack.
+		 */
+		ioread32(fifo->reg + 0x8);
 	}
 }
 
