@@ -373,8 +373,10 @@ static inline size_t fifo_dma_tx_ready(struct ccat_eth_fifo *const fifo)
 
 static inline size_t fifo_dma_rx_ready(struct ccat_eth_fifo *const fifo)
 {
+	/* length counts the header from the length field on and the FCS */
 	static const size_t OVERHEAD =
-	    offsetof(struct ccat_dma_frame_hdr, rx_flags);
+	    sizeof(struct ccat_dma_frame_hdr) -
+	    offsetof(struct ccat_dma_frame_hdr, length) + ETH_FCS_LEN;
 	const struct ccat_dma_frame *const frame = fifo->dma.next;
 
 	if (le32_to_cpu(frame->hdr.rx_flags) & CCAT_FRAME_RECEIVED) {
