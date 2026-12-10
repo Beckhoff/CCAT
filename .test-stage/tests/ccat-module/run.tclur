@@ -2,6 +2,14 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) Beckhoff Automation GmbH & Co. KG
 
+cleanup() {
+	fifo_reset teardown || true
+}
+
+fifo_reset() {
+	${ssh_cmd} sudo "./CCAT-${BHF_CI_CCAT_GIT_REF}-${BHF_CI_CCAT_GIT_REF}/unittest/test-fifo-reset.sh" "$@"
+}
+
 set -e
 set -u
 
@@ -32,5 +40,24 @@ ${ssh_cmd} /bin/sh -$- <<- EOF
 
 	sudo ./unittest/test-gpio.sh
 	sudo ./unittest/test-systemtime.sh
+EOF
+
+# Stress the FIFO reset with driver reloads. Every probe resets the FIFOs, like
+# every link up does. We don't flap the link with the ioswitch: the ccat is
+# connected to an EtherCAT coupler, so its link stays up when the switch port
+# goes down.
+readonly reloads=60
+
+trap cleanup EXIT INT TERM
+fifo_reset setup "${rte0}"
+failures=0
+fifo_reset check initial || failures=1
+fifo_reset reload "${reloads}" || failures=1
+trap - EXIT INT TERM
+fifo_reset teardown
+test "${failures}" -eq 0
+
+${ssh_cmd} /bin/sh -$- <<- EOF
+	cd "CCAT-${BHF_CI_CCAT_GIT_REF}-${BHF_CI_CCAT_GIT_REF}"
 	sudo ./unittest/test-connectivity.sh ${rte0}
 EOF
