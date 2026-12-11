@@ -598,6 +598,12 @@ static void ccat_eth_xmit_raw(struct net_device *dev, const char *const data,
 {
 	struct sk_buff *skb = dev_alloc_skb(len);
 
+	if (!skb) {
+		struct ccat_eth_priv *const priv = netdev_priv(dev);
+
+		atomic64_inc(&priv->tx_fifo.dropped);
+		return;
+	}
 	skb->dev = dev;
 	skb_copy_to_linear_data(skb, data, len);
 	skb_put(skb, len);
