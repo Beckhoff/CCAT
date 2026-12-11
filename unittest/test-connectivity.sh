@@ -15,9 +15,7 @@ setup_interface() {
 	local _interface="${1}"
 	local _ns_number="${2}"
 
-	ip link set "${_interface}" netns "ns${_ns_number}"
-	ip netns exec "ns${_ns_number}" ip addr add "192.168.1.${_ns_number}"/24 dev "${_interface}"
-	ip netns exec "ns${_ns_number}" ip link set "${_interface}" up
+	"${script_path}/netns-setup.sh" "${_ns_number}" "${_interface}"
 	"${CLEANUP}/add" "ip netns exec ns${_ns_number} ip neigh"
 	"${CLEANUP}/add" "ip netns exec ns${_ns_number} ip --statistics --statistics link show dev ${_interface}"
 	"${CLEANUP}/add" "ip netns exec ns${_ns_number} cat /proc/net/dev"
@@ -55,13 +53,10 @@ set -u
 eval "$(cleanup init)"
 
 readonly rte0="${1?Missing <rte0>$(usage)}"
+script_path="$(cd "$(dirname "${0}")" && pwd)"
+readonly script_path
 
-ip netns add ns1
-"${CLEANUP}/add" "ip netns del ns1"
-
-ip netns add ns2
-"${CLEANUP}/add" "ip netns del ns2"
-
+"${CLEANUP}/add" "${script_path}/netns-teardown.sh eth0 ${rte0}"
 setup_interface eth0 1
 setup_interface "${rte0}" 2
 
