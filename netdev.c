@@ -18,8 +18,19 @@ MODULE_AUTHOR("Patrick Bruenn <p.bruenn@beckhoff.com>");
 MODULE_LICENSE("GPL and additional rights");
 MODULE_VERSION(DRV_VERSION);
 
+/* read at every link up, so it can be changed in sysfs at runtime */
+static bool terminals_forward_ethernet = true;
+module_param(terminals_forward_ethernet, bool, 0644);
+MODULE_PARM_DESC(terminals_forward_ethernet,
+		 "On link up, let the EtherCAT terminals forward non-EtherCAT frames unchanged (default: on)");
+
 /**
- * EtherCAT frame to enable forwarding on EtherCAT Terminals
+ * EtherCAT frame to enable forwarding on EtherCAT Terminals: a broadcast write
+ * of 0 to the DL control register (0x0100) of every terminal. With forwarding
+ * rule 0, the terminals pass non-EtherCAT frames through and leave the source
+ * MAC of every frame unchanged. It also sets the loop control of all ports to
+ * auto. The terminals keep this until they are powered off. See "ESC DL
+ * control" in the EtherCAT slave controller hardware data sheet, section II.
  */
 static const u8 frameForwardEthernetFrames[] = {
 	0x01, 0x01, 0x05, 0x01, 0x00, 0x00,
@@ -651,8 +662,9 @@ static void ccat_eth_link_up(struct net_device *const dev)
 
 	/* TODO reset CCAT MAC register */
 
-	ccat_eth_xmit_raw(dev, frameForwardEthernetFrames,
-			  sizeof(frameForwardEthernetFrames));
+	if (READ_ONCE(terminals_forward_ethernet))
+		ccat_eth_xmit_raw(dev, frameForwardEthernetFrames,
+				  sizeof(frameForwardEthernetFrames));
 	netif_carrier_on(dev);
 	netif_start_queue(dev);
 }

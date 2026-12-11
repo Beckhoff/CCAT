@@ -30,3 +30,27 @@ https://infosys.beckhoff.com/english.php?content=../content/1033/ethercatsystem/
 ### How to configure the driver:
 All functions are implemented in a single kernel module. <br>
 To disable some of the functions modify 'static const struct ccat_driver *const drivers[]' in 'module.c' according to your needs.
+
+### Forwarding of non-EtherCAT frames
+After power-on, EtherCAT terminals destroy all frames that aren't EtherCAT
+frames and set the locally administered bit in the source MAC of every frame
+(forwarding rule 1). See "ESC DL control (0x0100:0x0103)" in the
+[EtherCAT slave controller hardware data sheet, section II](https://download.beckhoff.com/download/document/io/ethercat-development-products/ethercat_esc_datasheet_sec2_registers_v3.3.pdf).
+
+On every link up, ccat_netdev writes forwarding rule 0 to the DL control
+register (0x0100) of all terminals, so they forward other Ethernet traffic and
+leave the source MAC of every frame unchanged. The write also sets the loop
+control of all their ports to auto.
+
+Some EtherCAT masters rely on the locally administered bit to tell replies
+from their own frames. For them, load ccat_netdev with
+`terminals_forward_ethernet=0`, e.g. in `/etc/modprobe.d/ccat.conf`:
+
+    options ccat_netdev terminals_forward_ethernet=0
+
+or set it at runtime, before the link comes up:
+
+    echo 0 | sudo tee /sys/module/ccat_netdev/parameters/terminals_forward_ethernet
+
+The terminals keep forwarding rule 0 until they are powered off, so terminals
+that already got the write need a power cycle.
