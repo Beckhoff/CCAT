@@ -14,20 +14,10 @@ test-pack:
 
 test:
   stage: test
-  parallel:
-    matrix:
-      - BHF_CI_DEVICE_TAG:
-        - CX20x0
-        - CX20x2
-        - CX20x3
-        - CX51x0
-        - CX52x0
-        - CX53x0
-        - CX56x0
   variables:
     BHF_CI_BHF_DISTRO: 'trixie-experimental'
     BHF_CI_CCAT_GIT_REF: '${CI_COMMIT_SHA}'
-    BHF_CI_DEVICE_TAG: '${BHF_CI_DEVICE_TAG}'
+    BHF_CI_DEVICE_REGEX: '/^CX(20x0|20x2|20x3|51x0|52x0|53x0|56x0)$/'
     BHF_CI_IMAGE: '13/experimental'
     BHF_CI_SKIP_TEST_DOCKER: 'y'
     BHF_CI_SKIP_TEST_QEMU: 'y'
