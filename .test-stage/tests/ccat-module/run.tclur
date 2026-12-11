@@ -59,5 +59,6 @@ test "${failures}" -eq 0
 
 ${ssh_cmd} /bin/sh -$- <<- EOF
 	cd "CCAT-${BHF_CI_CCAT_GIT_REF}-${BHF_CI_CCAT_GIT_REF}"
+	sudo ./unittest/test-rx-length.sh ${rte0}
 	sudo ./unittest/test-connectivity.sh ${rte0}
 EOF
