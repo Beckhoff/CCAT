@@ -1,20 +1,24 @@
-#!/bin/bash -l
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (C) Beckhoff Automation GmbH & Co. KG
+#
+# Switch the kernel clocksource to ccat_systemtime and back.
+
+# Restore the original clocksource on interruption or exit.
+cleanup() {
+	printf '%s' "${old_clock}" > "${current_clocksource}"
+}
 
 set -e
+set -u
 
-echo "$0 running..."
+printf '%s running...\n' "${0}" >&2
 
-current_clocksource="/sys/devices/system/clocksource/clocksource0/current_clocksource"
-dmesg_pattern="clocksource: Switched to clocksource"
-old_clock=$(cat ${current_clocksource})
-
-# reset original clocksource on interruption or exit
-cleanup() {
-	printf "${old_clock}" >${current_clocksource}
-}
+readonly current_clocksource=/sys/devices/system/clocksource/clocksource0/current_clocksource
+old_clock="$(cat "${current_clocksource}")"
+readonly old_clock
 trap cleanup INT TERM EXIT
 
-# switch kernel clocksource to ccat_systemtime
-printf "ccat0" >${current_clocksource}
-test "ccat0" = $(cat ${current_clocksource})
-echo "$0 done."
+printf 'ccat0' > "${current_clocksource}"
+test "$(cat "${current_clocksource}")" = ccat0
+printf '%s done.\n' "${0}" >&2

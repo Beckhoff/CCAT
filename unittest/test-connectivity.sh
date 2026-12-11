@@ -2,6 +2,15 @@
 # SPDX-License-Identifier: MIT
 # Copyright (C) Beckhoff Automation GmbH & Co. KG
 
+usage() {
+	cat >&2 << EOF
+USAGE: ${0##*/} <rte0>
+	Move eth0 to ns1 (192.168.1.1) and <rte0> to ns2 (192.168.1.2) and run
+	iperf3 over TCP and UDP in both directions between them.
+EOF
+	exit 1
+}
+
 setup_interface() {
 	local _interface="${1}"
 	local _ns_number="${2}"
@@ -37,7 +46,7 @@ run_iperf() {
 			printf 'Waiting for iperf3 server failed, giving up!\n' >&2
 			exit 1
 		fi
-	done;
+	done
 }
 
 set -e
@@ -45,7 +54,7 @@ set -u
 
 eval "$(cleanup init)"
 
-readonly rte0="${1?Missing <rte0>}"
+readonly rte0="${1?Missing <rte0>$(usage)}"
 
 ip netns add ns1
 "${CLEANUP}/add" "ip netns del ns1"
