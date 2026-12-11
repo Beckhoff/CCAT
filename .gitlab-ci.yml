@@ -31,6 +31,9 @@ test:
     BHF_CI_IMAGE: '13/experimental'
     BHF_CI_SKIP_TEST_DOCKER: 'y'
     BHF_CI_SKIP_TEST_QEMU: 'y'
+    # The test connects ccat0 to rte0 with the ioswitch, so only run on devices
+    # with both. test-tcos defaults to 'ecat,shared'.
+    BHF_CI_TEST_HARDWARE_TAG_LIST: 'ccat0,ecat,rte0,shared'
   trigger:
     project: beckhoff/test-tcos
     branch: bhf/13/trixie
