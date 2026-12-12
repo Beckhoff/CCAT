@@ -620,7 +620,6 @@ static void ccat_eth_receive(struct ccat_eth_priv *const priv, const size_t len)
 	fifo->ops->queue.copy_to_skb(fifo, skb, len);
 	skb_put(skb, len);
 	skb->protocol = eth_type_trans(skb, dev);
-	skb->ip_summed = CHECKSUM_UNNECESSARY;
 	atomic64_add(len, &fifo->bytes);
 	netif_rx(skb);
 }
