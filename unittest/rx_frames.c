@@ -16,12 +16,10 @@
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <linux/if_packet.h>
 #include <net/ethernet.h>
 #include <net/if.h>
 #include <poll.h>
-#include <sched.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +29,8 @@
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "util.h"
 
 #define ETH_P_TEST 0x88b5
 #define FRAMES_PER_SIZE 5
@@ -53,28 +53,6 @@ struct port {
 	int ifindex;
 	unsigned char mac[ETH_ALEN];
 };
-
-static void die(const char *what)
-{
-	perror(what);
-	exit(2);
-}
-
-static void enter_netns(const char *name)
-{
-	char path[256];
-	int fd;
-
-	if (!strcmp(name, "-"))
-		return;
-	snprintf(path, sizeof(path), "/run/netns/%s", name);
-	fd = open(path, O_RDONLY | O_CLOEXEC);
-	if (fd < 0)
-		die(path);
-	if (setns(fd, CLONE_NEWNET))
-		die("setns");
-	close(fd);
-}
 
 /* Open a packet socket on <interface> in <netns>, receiving only <proto>. */
 static void open_port(struct port *port, const char *netns,
